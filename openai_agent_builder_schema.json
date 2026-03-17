@@ -1,0 +1,198 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Studio Legale AI - Claude Bridge",
+    "description": "Consente all'Agent Builder di OpenAI di invocare Claude (Anthropic) per analisi legali approfondite con 5 esperti AI specializzati in diritto italiano.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "https://TUO-DOMINIO.com",
+      "description": "Server di produzione - SOSTITUISCI con il tuo dominio reale"
+    }
+  ],
+  "paths": {
+    "/api/claude/completamento": {
+      "post": {
+        "operationId": "inviaMessaggioAClaude",
+        "summary": "Invia un messaggio a Claude",
+        "description": "Invia un messaggio a Claude con un ruolo esperto legale opzionale. Claude risponde con competenza specifica in diritto italiano.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["messaggio"],
+                "properties": {
+                  "messaggio": {
+                    "type": "string",
+                    "description": "Il messaggio o la domanda da inviare a Claude.",
+                    "minLength": 1
+                  },
+                  "ruolo": {
+                    "type": "string",
+                    "enum": [
+                      "analista_documentale",
+                      "ricercatore_giuridico",
+                      "strategista_legale",
+                      "redattore_atti",
+                      "revisore_qualita",
+                      "generico"
+                    ],
+                    "default": "generico",
+                    "description": "Il ruolo dell'esperto legale da attivare."
+                  },
+                  "contesto": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Contesto aggiuntivo come documenti o analisi precedenti."
+                  },
+                  "temperatura": {
+                    "type": "number",
+                    "default": 0.2,
+                    "minimum": 0.0,
+                    "maximum": 1.0,
+                    "description": "Temperatura per la generazione (0.0 = deterministico, 1.0 = creativo)."
+                  },
+                  "max_tokens": {
+                    "type": "integer",
+                    "default": 8192,
+                    "minimum": 1,
+                    "maximum": 16384,
+                    "description": "Numero massimo di token nella risposta."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Risposta di Claude generata con successo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "risposta": {
+                      "type": "string",
+                      "description": "La risposta generata da Claude."
+                    },
+                    "modello": {
+                      "type": "string",
+                      "description": "Il modello Claude utilizzato."
+                    },
+                    "ruolo": {
+                      "type": "string",
+                      "description": "Il ruolo dell'esperto attivato."
+                    },
+                    "tokens_usati": {
+                      "type": "integer",
+                      "description": "Token usati nella risposta."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/claude/analisi-legale": {
+      "post": {
+        "operationId": "analisiLegaleCompleta",
+        "summary": "Analisi legale completa con 5 esperti AI",
+        "description": "Esegue il workflow completo con 5 esperti legali AI specializzati: analisi documentale, ricerca giuridica, strategia legale, redazione atto e revisione qualita. Ideale per casi che richiedono un'analisi approfondita.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["titolo", "tipo_causa", "descrizione"],
+                "properties": {
+                  "titolo": {
+                    "type": "string",
+                    "description": "Titolo del caso legale."
+                  },
+                  "tipo_causa": {
+                    "type": "string",
+                    "description": "Tipo di causa: civile, penale, amministrativo, tributario, lavoro, famiglia, commerciale, fallimentare."
+                  },
+                  "descrizione": {
+                    "type": "string",
+                    "description": "Descrizione dettagliata del caso."
+                  },
+                  "tipo_atto": {
+                    "type": "string",
+                    "default": "parere_pro_veritate",
+                    "description": "Tipo di atto giudiziario richiesto."
+                  },
+                  "documenti_testo": {
+                    "type": "string",
+                    "default": "",
+                    "description": "Testo dei documenti rilevanti gia estratto."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Analisi legale completa generata con successo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "analisi_documentale": {
+                      "type": "string",
+                      "description": "Analisi forense dei documenti."
+                    },
+                    "ricerca_giuridica": {
+                      "type": "string",
+                      "description": "Ricerca normativa e giurisprudenziale."
+                    },
+                    "strategia_legale": {
+                      "type": "string",
+                      "description": "Strategia processuale con analisi SWOT."
+                    },
+                    "bozza_atto": {
+                      "type": "string",
+                      "description": "Bozza completa dell'atto giudiziario."
+                    },
+                    "revisione_qualita": {
+                      "type": "string",
+                      "description": "Revisione e verifica anti-allucinazione."
+                    },
+                    "modello": {
+                      "type": "string",
+                      "description": "Modello Claude utilizzato."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKeyAuth": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key",
+        "description": "La tua Anthropic API Key. Verra passata al server proxy per autenticarsi con Claude."
+      }
+    }
+  },
+  "security": [
+    {
+      "ApiKeyAuth": []
+    }
+  ]
+}

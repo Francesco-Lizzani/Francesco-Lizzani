@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from backend.agents.coordinator import run_full_workflow
+from backend.openai_agent_bridge import router as claude_bridge_router
 from backend.models.schemas import (
     ActType,
     CaseRequest,
@@ -49,6 +50,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Register Claude bridge for OpenAI Agent Builder
+app.include_router(claude_bridge_router)
 
 # Mount static files
 app.mount("/css", StaticFiles(directory=str(FRONTEND_DIR / "css")), name="css")
