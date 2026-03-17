@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Legale AI - Workflow Esperti Legali</title>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x2696;</text></svg>">
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+    <div class="header-content">
+        <div class="header-left">
+            <div class="header-icon">SL</div>
+            <div>
+                <h1>Studio Legale AI</h1>
+                <div class="header-subtitle">Workflow Esperti Legali Italiani</div>
+            </div>
+        </div>
+        <div class="header-badge">5 Esperti &bull; Analisi &bull; Ricerca &bull; Redazione</div>
+    </div>
+</header>
+
+<!-- WORKFLOW STEPS -->
+<div class="main-container">
+    <div class="workflow-steps">
+        <div class="step active">
+            <span class="step-number">1</span>
+            <span>Documenti & Caso</span>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+            <span class="step-number">2</span>
+            <span>Elaborazione</span>
+        </div>
+        <div class="step-connector"></div>
+        <div class="step">
+            <span class="step-number">3</span>
+            <span>Risultati</span>
+        </div>
+    </div>
+
+    <!-- STEP 1: DOCUMENTS & CASE INFO -->
+    <div class="section active" id="step-1">
+
+        <!-- Document Upload Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-icon gold">&#128196;</div>
+                <div>
+                    <h2>Caricamento Documenti</h2>
+                    <p>Carica atti, contratti, sentenze e tutti i documenti relativi al caso</p>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="upload-area" id="upload-area">
+                    <div class="upload-icon">&#128206;</div>
+                    <div class="upload-title">Trascina i file qui o clicca per selezionarli</div>
+                    <div class="upload-subtitle">Supporta PDF, Word, Excel, immagini e altri formati</div>
+                    <div class="upload-formats">
+                        PDF &bull; DOC/DOCX &bull; XLS/XLSX &bull; TXT &bull; RTF &bull; ODT &bull; JPG/PNG &bull; TIFF &bull; CSV &bull; HTML &bull; EML
+                    </div>
+                    <input type="file" id="file-input" multiple hidden
+                           accept=".pdf,.doc,.docx,.txt,.rtf,.xls,.xlsx,.csv,.jpg,.jpeg,.png,.tiff,.bmp,.odt,.ods,.html,.htm,.md,.eml,.msg">
+                </div>
+                <div id="file-list" class="file-list"></div>
+                <div id="upload-count" style="text-align:center;margin-top:10px;font-size:13px;color:var(--text-muted);"></div>
+            </div>
+        </div>
+
+        <!-- Case Information Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-icon blue">&#9878;</div>
+                <div>
+                    <h2>Informazioni sul Caso</h2>
+                    <p>Fornisci i dettagli della causa per orientare l'analisi degli esperti</p>
+                </div>
+            </div>
+            <div class="card-body">
+                <form id="case-form" onsubmit="return false;">
+                    <div class="form-grid">
+                        <!-- Title -->
+                        <div class="form-group full-width">
+                            <label class="form-label">
+                                Titolo del Caso <span class="required">*</span>
+                            </label>
+                            <input type="text" id="case-title" class="form-input"
+                                   placeholder="Es: Rossi c/ Bianchi - Risarcimento danni da inadempimento contrattuale"
+                                   required minlength="3" maxlength="500">
+                        </div>
+
+                        <!-- Case Type -->
+                        <div class="form-group">
+                            <label class="form-label">
+                                Materia <span class="required">*</span>
+                            </label>
+                            <select id="case-type" class="form-select" required>
+                                <option value="">Seleziona la materia...</option>
+                                <option value="civile">Diritto Civile</option>
+                                <option value="penale">Diritto Penale</option>
+                                <option value="amministrativo">Diritto Amministrativo</option>
+                                <option value="tributario">Diritto Tributario</option>
+                                <option value="lavoro">Diritto del Lavoro</option>
+                                <option value="famiglia">Diritto di Famiglia</option>
+                                <option value="commerciale">Diritto Commerciale</option>
+                                <option value="fallimentare">Diritto Fallimentare/Concorsuale</option>
+                            </select>
+                        </div>
+
+                        <!-- Act Type -->
+                        <div class="form-group">
+                            <label class="form-label">
+                                Tipo di Atto da Redigere <span class="required">*</span>
+                            </label>
+                            <select id="act-type" class="form-select" required>
+                                <option value="">Seleziona il tipo di atto...</option>
+                                <option value="atto_di_citazione">Atto di Citazione</option>
+                                <option value="comparsa_di_risposta">Comparsa di Risposta</option>
+                                <option value="comparsa_conclusionale">Comparsa Conclusionale</option>
+                                <option value="memoria_ex_art_183">Memoria ex art. 183 c.p.c.</option>
+                                <option value="memoria_di_replica">Memoria di Replica</option>
+                                <option value="ricorso_in_appello">Ricorso in Appello</option>
+                                <option value="ricorso_per_cassazione">Ricorso per Cassazione</option>
+                                <option value="ricorso_cautelare">Ricorso Cautelare</option>
+                                <option value="querela">Querela</option>
+                                <option value="denuncia">Denuncia</option>
+                                <option value="istanza">Istanza</option>
+                                <option value="parere_pro_veritate">Parere Pro Veritate</option>
+                            </select>
+                        </div>
+
+                        <!-- Court -->
+                        <div class="form-group">
+                            <label class="form-label">Foro Competente</label>
+                            <input type="text" id="case-court" class="form-input"
+                                   placeholder="Es: Tribunale di Roma - Sez. III Civile">
+                        </div>
+
+                        <!-- Opposing Party -->
+                        <div class="form-group">
+                            <label class="form-label">Controparte</label>
+                            <input type="text" id="case-opposing" class="form-input"
+                                   placeholder="Es: Mario Bianchi / Alfa S.r.l.">
+                        </div>
+
+                        <!-- Description -->
+                        <div class="form-group full-width">
+                            <label class="form-label">
+                                Descrizione dei Fatti e della Questione Giuridica <span class="required">*</span>
+                            </label>
+                            <textarea id="case-description" class="form-textarea"
+                                      placeholder="Descrivi dettagliatamente i fatti di causa, la questione giuridica, le pretese del cliente e ogni elemento rilevante per l'analisi..."
+                                      required minlength="10"></textarea>
+                        </div>
+
+                        <!-- Client Position -->
+                        <div class="form-group full-width">
+                            <label class="form-label">Posizione del Cliente</label>
+                            <textarea id="case-position" class="form-textarea" style="min-height:80px;"
+                                      placeholder="Descrivi la posizione e le pretese del cliente, gli obiettivi da raggiungere..."></textarea>
+                        </div>
+
+                        <!-- Deadline -->
+                        <div class="form-group">
+                            <label class="form-label">Scadenza / Termine</label>
+                            <input type="date" id="case-deadline" class="form-input">
+                        </div>
+
+                        <!-- Additional Notes -->
+                        <div class="form-group">
+                            <label class="form-label">Note Aggiuntive</label>
+                            <input type="text" id="case-notes" class="form-input"
+                                   placeholder="Eventuali precisazioni...">
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-primary" id="btn-start-workflow"
+                                onclick="startWorkflow()" disabled>
+                            &#9878; Avvia Analisi degli Esperti
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 2: PROCESSING (hidden, shown via overlay) -->
+    <div class="section" id="step-2">
+        <div class="card">
+            <div class="card-body" style="text-align:center;padding:60px;">
+                <p style="font-size:16px;color:var(--text-muted);">Elaborazione in corso... Attendere il completamento.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- STEP 3: RESULTS -->
+    <div class="section" id="step-3">
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-icon green">&#9989;</div>
+                <div>
+                    <h2>Risultati dell'Analisi</h2>
+                    <p>Output completo di tutti e 5 gli esperti legali</p>
+                </div>
+            </div>
+            <div class="card-body">
+                <div id="results-container">
+                    <p style="color:var(--text-muted);">I risultati appariranno qui al termine dell'elaborazione.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-secondary" onclick="newCase()">Nuovo Caso</button>
+        </div>
+    </div>
+</div>
+
+<!-- PROCESSING OVERLAY -->
+<div class="processing-overlay" id="processing-overlay">
+    <div class="processing-card">
+        <div class="processing-spinner"></div>
+        <div class="processing-title">Analisi in Corso</div>
+        <div class="processing-subtitle">Il team di esperti legali sta elaborando il caso</div>
+
+        <div class="processing-phases">
+            <div class="processing-phase">
+                <div class="phase-indicator">1</div>
+                <span>Analisi Documentale</span>
+            </div>
+            <div class="processing-phase">
+                <div class="phase-indicator">2</div>
+                <span>Ricerca Giuridica</span>
+            </div>
+            <div class="processing-phase">
+                <div class="phase-indicator">3</div>
+                <span>Strategia Legale</span>
+            </div>
+            <div class="processing-phase">
+                <div class="phase-indicator">4</div>
+                <span>Redazione Atto</span>
+            </div>
+            <div class="processing-phase">
+                <div class="phase-indicator">5</div>
+                <span>Revisione Qualit&agrave;</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="/js/app.js"></script>
+</body>
+</html>
