@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Studio Legale AI - Workflow Esperti Legali</title>
+    <title>Studio Legale AI - Workflow Multi-Modello</title>
     <link rel="stylesheet" href="/css/style.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#x2696;</text></svg>">
 </head>
@@ -16,10 +16,14 @@
             <div class="header-icon">SL</div>
             <div>
                 <h1>Studio Legale AI</h1>
-                <div class="header-subtitle">Workflow Esperti Legali Italiani</div>
+                <div class="header-subtitle">Workflow Multi-Modello &bull; Claude + OpenAI</div>
             </div>
         </div>
-        <div class="header-badge">5 Esperti &bull; Analisi &bull; Ricerca &bull; Redazione</div>
+        <div class="header-badges">
+            <div class="header-badge provider-claude">Claude</div>
+            <div class="header-badge provider-openai">OpenAI</div>
+            <div class="header-badge">4 Nodi</div>
+        </div>
     </div>
 </header>
 
@@ -28,7 +32,7 @@
     <div class="workflow-steps">
         <div class="step active">
             <span class="step-number">1</span>
-            <span>Documenti & Caso</span>
+            <span>Documenti & Modelli</span>
         </div>
         <div class="step-connector"></div>
         <div class="step">
@@ -42,7 +46,7 @@
         </div>
     </div>
 
-    <!-- STEP 1: DOCUMENTS & CASE INFO -->
+    <!-- ==================== STEP 1 ==================== -->
     <div class="section active" id="step-1">
 
         <!-- Document Upload Card -->
@@ -51,22 +55,125 @@
                 <div class="card-header-icon gold">&#128196;</div>
                 <div>
                     <h2>Caricamento Documenti</h2>
-                    <p>Carica atti, contratti, sentenze e tutti i documenti relativi al caso</p>
+                    <p>Carica atti, contratti, sentenze, immagini e grafici relativi al caso</p>
                 </div>
             </div>
             <div class="card-body">
                 <div class="upload-area" id="upload-area">
                     <div class="upload-icon">&#128206;</div>
                     <div class="upload-title">Trascina i file qui o clicca per selezionarli</div>
-                    <div class="upload-subtitle">Supporta PDF, Word, Excel, immagini e altri formati</div>
+                    <div class="upload-subtitle">Supporta documenti, immagini e grafici &mdash; le immagini vengono analizzate visivamente dai modelli AI</div>
                     <div class="upload-formats">
-                        PDF &bull; DOC/DOCX &bull; XLS/XLSX &bull; TXT &bull; RTF &bull; ODT &bull; JPG/PNG &bull; TIFF &bull; CSV &bull; HTML &bull; EML
+                        <span class="format-group"><strong>Documenti:</strong> PDF &bull; DOC/DOCX &bull; XLS/XLSX &bull; TXT &bull; RTF &bull; ODT &bull; CSV &bull; HTML</span>
+                        <span class="format-group"><strong>Immagini:</strong> JPG &bull; PNG &bull; TIFF &bull; BMP &bull; GIF &bull; WebP</span>
                     </div>
                     <input type="file" id="file-input" multiple hidden
-                           accept=".pdf,.doc,.docx,.txt,.rtf,.xls,.xlsx,.csv,.jpg,.jpeg,.png,.tiff,.bmp,.odt,.ods,.html,.htm,.md,.eml,.msg">
+                           accept=".pdf,.doc,.docx,.txt,.rtf,.xls,.xlsx,.csv,.jpg,.jpeg,.png,.tiff,.bmp,.gif,.webp,.odt,.ods,.html,.htm,.md,.eml,.msg">
                 </div>
                 <div id="file-list" class="file-list"></div>
-                <div id="upload-count" style="text-align:center;margin-top:10px;font-size:13px;color:var(--text-muted);"></div>
+                <div id="upload-count" class="upload-count"></div>
+            </div>
+        </div>
+
+        <!-- Model Selection Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-header-icon purple">&#9881;</div>
+                <div>
+                    <h2>Configurazione Modelli per Nodo</h2>
+                    <p>Scegli il modello AI (Claude o OpenAI) per ciascun nodo del workflow</p>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="node-config-grid">
+                    <!-- Node 1 -->
+                    <div class="node-config-card">
+                        <div class="node-header">
+                            <div class="node-number">1</div>
+                            <div class="node-info">
+                                <div class="node-name">Analista Documentale</div>
+                                <div class="node-desc">Analisi fatti, timeline, elementi chiave</div>
+                            </div>
+                        </div>
+                        <select id="model-analista" class="model-select" data-node="analista_documentale">
+                            <optgroup label="Claude (Anthropic)">
+                                <option value="claude-opus-4-20250514">Claude Opus 4</option>
+                                <option value="claude-sonnet-4-20250514" selected>Claude Sonnet 4</option>
+                            </optgroup>
+                            <optgroup label="OpenAI">
+                                <option value="gpt-4o">GPT-4o</option>
+                                <option value="o3">o3</option>
+                                <option value="gpt-4.1">GPT-4.1</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <!-- Node 2 -->
+                    <div class="node-config-card">
+                        <div class="node-header">
+                            <div class="node-number">2</div>
+                            <div class="node-info">
+                                <div class="node-name">Ricercatore Giuridico</div>
+                                <div class="node-desc">Norme, giurisprudenza, strategia</div>
+                            </div>
+                        </div>
+                        <select id="model-ricercatore" class="model-select" data-node="ricercatore_giuridico">
+                            <optgroup label="Claude (Anthropic)">
+                                <option value="claude-opus-4-20250514">Claude Opus 4</option>
+                                <option value="claude-sonnet-4-20250514" selected>Claude Sonnet 4</option>
+                            </optgroup>
+                            <optgroup label="OpenAI">
+                                <option value="gpt-4o">GPT-4o</option>
+                                <option value="o3">o3</option>
+                                <option value="gpt-4.1">GPT-4.1</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <!-- Node 3 -->
+                    <div class="node-config-card">
+                        <div class="node-header">
+                            <div class="node-number">3</div>
+                            <div class="node-info">
+                                <div class="node-name">Redattore Atti</div>
+                                <div class="node-desc">Redazione atto giudiziario completo</div>
+                            </div>
+                        </div>
+                        <select id="model-redattore" class="model-select" data-node="redattore_atti">
+                            <optgroup label="Claude (Anthropic)">
+                                <option value="claude-opus-4-20250514" selected>Claude Opus 4</option>
+                                <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+                            </optgroup>
+                            <optgroup label="OpenAI">
+                                <option value="gpt-4o">GPT-4o</option>
+                                <option value="o3">o3</option>
+                                <option value="gpt-4.1">GPT-4.1</option>
+                            </optgroup>
+                        </select>
+                    </div>
+
+                    <!-- Node 4 -->
+                    <div class="node-config-card">
+                        <div class="node-header">
+                            <div class="node-number">4</div>
+                            <div class="node-info">
+                                <div class="node-name">Revisore Qualita</div>
+                                <div class="node-desc">Revisione, anti-allucinazione, QA</div>
+                            </div>
+                        </div>
+                        <select id="model-revisore" class="model-select" data-node="revisore_qualita">
+                            <optgroup label="Claude (Anthropic)">
+                                <option value="claude-opus-4-20250514" selected>Claude Opus 4</option>
+                                <option value="claude-sonnet-4-20250514">Claude Sonnet 4</option>
+                            </optgroup>
+                            <optgroup label="OpenAI">
+                                <option value="gpt-4o">GPT-4o</option>
+                                <option value="o3">o3</option>
+                                <option value="gpt-4.1">GPT-4.1</option>
+                            </optgroup>
+                        </select>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -76,13 +183,12 @@
                 <div class="card-header-icon blue">&#9878;</div>
                 <div>
                     <h2>Informazioni sul Caso</h2>
-                    <p>Fornisci i dettagli della causa per orientare l'analisi degli esperti</p>
+                    <p>Fornisci i dettagli della causa per orientare l'analisi</p>
                 </div>
             </div>
             <div class="card-body">
                 <form id="case-form" onsubmit="return false;">
                     <div class="form-grid">
-                        <!-- Title -->
                         <div class="form-group full-width">
                             <label class="form-label">
                                 Titolo del Caso <span class="required">*</span>
@@ -92,7 +198,6 @@
                                    required minlength="3" maxlength="500">
                         </div>
 
-                        <!-- Case Type -->
                         <div class="form-group">
                             <label class="form-label">
                                 Materia <span class="required">*</span>
@@ -110,7 +215,6 @@
                             </select>
                         </div>
 
-                        <!-- Act Type -->
                         <div class="form-group">
                             <label class="form-label">
                                 Tipo di Atto da Redigere <span class="required">*</span>
@@ -132,44 +236,38 @@
                             </select>
                         </div>
 
-                        <!-- Court -->
                         <div class="form-group">
                             <label class="form-label">Foro Competente</label>
                             <input type="text" id="case-court" class="form-input"
                                    placeholder="Es: Tribunale di Roma - Sez. III Civile">
                         </div>
 
-                        <!-- Opposing Party -->
                         <div class="form-group">
                             <label class="form-label">Controparte</label>
                             <input type="text" id="case-opposing" class="form-input"
                                    placeholder="Es: Mario Bianchi / Alfa S.r.l.">
                         </div>
 
-                        <!-- Description -->
                         <div class="form-group full-width">
                             <label class="form-label">
                                 Descrizione dei Fatti e della Questione Giuridica <span class="required">*</span>
                             </label>
                             <textarea id="case-description" class="form-textarea"
-                                      placeholder="Descrivi dettagliatamente i fatti di causa, la questione giuridica, le pretese del cliente e ogni elemento rilevante per l'analisi..."
+                                      placeholder="Descrivi dettagliatamente i fatti di causa, la questione giuridica, le pretese del cliente e ogni elemento rilevante..."
                                       required minlength="10"></textarea>
                         </div>
 
-                        <!-- Client Position -->
                         <div class="form-group full-width">
                             <label class="form-label">Posizione del Cliente</label>
                             <textarea id="case-position" class="form-textarea" style="min-height:80px;"
                                       placeholder="Descrivi la posizione e le pretese del cliente, gli obiettivi da raggiungere..."></textarea>
                         </div>
 
-                        <!-- Deadline -->
                         <div class="form-group">
                             <label class="form-label">Scadenza / Termine</label>
                             <input type="date" id="case-deadline" class="form-input">
                         </div>
 
-                        <!-- Additional Notes -->
                         <div class="form-group">
                             <label class="form-label">Note Aggiuntive</label>
                             <input type="text" id="case-notes" class="form-input"
@@ -180,7 +278,7 @@
                     <div class="btn-group">
                         <button type="button" class="btn btn-primary" id="btn-start-workflow"
                                 onclick="startWorkflow()" disabled>
-                            &#9878; Avvia Analisi degli Esperti
+                            &#9878; Avvia Workflow (4 Nodi)
                         </button>
                     </div>
                 </form>
@@ -188,23 +286,23 @@
         </div>
     </div>
 
-    <!-- STEP 2: PROCESSING (hidden, shown via overlay) -->
+    <!-- ==================== STEP 2 ==================== -->
     <div class="section" id="step-2">
         <div class="card">
             <div class="card-body" style="text-align:center;padding:60px;">
-                <p style="font-size:16px;color:var(--text-muted);">Elaborazione in corso... Attendere il completamento.</p>
+                <p style="font-size:16px;color:var(--text-muted);">Elaborazione in corso...</p>
             </div>
         </div>
     </div>
 
-    <!-- STEP 3: RESULTS -->
+    <!-- ==================== STEP 3 ==================== -->
     <div class="section" id="step-3">
         <div class="card">
             <div class="card-header">
                 <div class="card-header-icon green">&#9989;</div>
                 <div>
-                    <h2>Risultati dell'Analisi</h2>
-                    <p>Output completo di tutti e 5 gli esperti legali</p>
+                    <h2>Risultati del Workflow</h2>
+                    <p>Output dei 4 nodi del workflow legale</p>
                 </div>
             </div>
             <div class="card-body">
@@ -224,29 +322,37 @@
 <div class="processing-overlay" id="processing-overlay">
     <div class="processing-card">
         <div class="processing-spinner"></div>
-        <div class="processing-title">Analisi in Corso</div>
-        <div class="processing-subtitle">Il team di esperti legali sta elaborando il caso</div>
+        <div class="processing-title">Workflow in Corso</div>
+        <div class="processing-subtitle">Pipeline multi-modello: 4 nodi in esecuzione sequenziale</div>
 
         <div class="processing-phases">
-            <div class="processing-phase">
+            <div class="processing-phase" id="proc-phase-0">
                 <div class="phase-indicator">1</div>
-                <span>Analisi Documentale</span>
+                <div class="phase-info">
+                    <span class="phase-name">Analisi Documentale</span>
+                    <span class="phase-model" id="proc-model-0"></span>
+                </div>
             </div>
-            <div class="processing-phase">
+            <div class="processing-phase" id="proc-phase-1">
                 <div class="phase-indicator">2</div>
-                <span>Ricerca Giuridica</span>
+                <div class="phase-info">
+                    <span class="phase-name">Ricerca Giuridica</span>
+                    <span class="phase-model" id="proc-model-1"></span>
+                </div>
             </div>
-            <div class="processing-phase">
+            <div class="processing-phase" id="proc-phase-2">
                 <div class="phase-indicator">3</div>
-                <span>Strategia Legale</span>
+                <div class="phase-info">
+                    <span class="phase-name">Redazione Atto</span>
+                    <span class="phase-model" id="proc-model-2"></span>
+                </div>
             </div>
-            <div class="processing-phase">
+            <div class="processing-phase" id="proc-phase-3">
                 <div class="phase-indicator">4</div>
-                <span>Redazione Atto</span>
-            </div>
-            <div class="processing-phase">
-                <div class="phase-indicator">5</div>
-                <span>Revisione Qualit&agrave;</span>
+                <div class="phase-info">
+                    <span class="phase-name">Revisione Qualita</span>
+                    <span class="phase-model" id="proc-model-3"></span>
+                </div>
             </div>
         </div>
     </div>

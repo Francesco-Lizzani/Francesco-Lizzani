@@ -1,7 +1,13 @@
-"""FastAPI application for the Legal Experts Workflow."""
+"""FastAPI application for the Legal Experts Workflow.
+
+Multi-model legal workflow with Claude and OpenAI support,
+document upload with vision capabilities, and 4-node pipeline.
+"""
 
 from __future__ import annotations
 
+import base64
+import json
 import logging
 import os
 import uuid
@@ -20,10 +26,13 @@ from backend.models.schemas import (
     CaseRequest,
     CaseType,
     DocumentUpload,
+    ExpertRole,
+    NodeModelConfig,
     WorkflowPhase,
     WorkflowState,
 )
 from backend.services.document_processor import extract_text, get_supported_formats
+from backend.services.model_provider import get_available_models
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -36,10 +45,12 @@ FRONTEND_DIR = BASE_DIR / "frontend"
 UPLOAD_DIR.mkdir(exist_ok=True)
 OUTPUT_DIR.mkdir(exist_ok=True)
 
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".tiff", ".bmp", ".gif", ".webp"}
+
 app = FastAPI(
-    title="Studio Legale AI - Workflow Esperti",
-    description="Piattaforma di collaborazione tra esperti legali AI",
-    version="1.0.0",
+    title="Studio Legale AI - Multi-Model Workflow",
+    description="Workflow legale multi-nodo con supporto Claude e OpenAI",
+    version="2.0.0",
 )
 
 app.add_middleware(
@@ -74,9 +85,15 @@ async def get_formats():
     return {"formats": get_supported_formats()}
 
 
+@app.get("/api/models")
+async def get_models():
+    """Return available AI models."""
+    return {"models": get_available_models()}
+
+
 @app.post("/api/upload")
 async def upload_documents(files: list[UploadFile] = File(...)):
-    """Upload and process documents."""
+    """Upload and process documents, including images for vision analysis."""
     if not files:
         raise HTTPException(status_code=400, detail="Nessun file caricato")
 
@@ -92,27 +109,38 @@ async def upload_documents(files: list[UploadFile] = File(...)):
 
         # Save file
         file_id = str(uuid.uuid4())
-        ext = Path(file.filename or "unknown").suffix
+        ext = Path(file.filename or "unknown").suffix.lower()
         save_path = UPLOAD_DIR / f"{file_id}{ext}"
         async with aiofiles.open(save_path, "wb") as f:
             await f.write(content)
 
+        # Determine if it's an image
+        is_image = ext in IMAGE_EXTENSIONS
+
         # Extract text
         extracted = await extract_text(content, file.filename or "unknown")
+
+        # For images, also store base64 data for vision models
+        image_data_b64 = ""
+        if is_image:
+            image_data_b64 = base64.b64encode(content).decode("utf-8")
 
         doc = DocumentUpload(
             filename=file.filename or "unknown",
             content_type=file.content_type or "application/octet-stream",
             size=len(content),
             extracted_text=extracted,
+            is_image=is_image,
+            image_data_b64=image_data_b64,
         )
         processed.append(doc)
 
         logger.info(
-            "Uploaded %s (%d bytes, extracted %d chars)",
+            "Uploaded %s (%d bytes, extracted %d chars, image=%s)",
             file.filename,
             len(content),
             len(extracted),
+            is_image,
         )
 
     return {
@@ -123,6 +151,7 @@ async def upload_documents(files: list[UploadFile] = File(...)):
                 "size": d.size,
                 "content_type": d.content_type,
                 "text_length": len(d.extracted_text),
+                "is_image": d.is_image,
                 "text_preview": d.extracted_text[:500] + "..."
                 if len(d.extracted_text) > 500
                 else d.extracted_text,
@@ -145,11 +174,23 @@ async def start_workflow(
     deadline: str = Form(""),
     additional_notes: str = Form(""),
     documents_json: str = Form("[]"),
+    node_models_json: str = Form("[]"),
 ):
-    """Start the full legal expert workflow."""
-    import json
+    """Start the full legal expert workflow with per-node model selection."""
 
     try:
+        # Parse node model configurations
+        node_models = []
+        try:
+            nm_data = json.loads(node_models_json)
+            for nm in nm_data:
+                node_models.append(NodeModelConfig(
+                    node=ExpertRole(nm["node"]),
+                    model_id=nm["model_id"],
+                ))
+        except Exception as e:
+            logger.warning("Error parsing node_models: %s, using defaults", e)
+
         case_request = CaseRequest(
             title=title,
             case_type=CaseType(case_type),
@@ -160,6 +201,7 @@ async def start_workflow(
             client_position=client_position,
             deadline=deadline if deadline else None,
             additional_notes=additional_notes,
+            node_models=node_models,
         )
     except Exception as e:
         raise HTTPException(status_code=400, detail=f"Dati non validi: {str(e)}")
@@ -183,15 +225,17 @@ async def start_workflow(
 
     workflows[case_id] = state
 
-    # Check for API key
-    if not os.environ.get("ANTHROPIC_API_KEY"):
+    # Check for at least one API key
+    has_claude = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    has_openai = bool(os.environ.get("OPENAI_API_KEY"))
+    if not has_claude and not has_openai:
         return JSONResponse(
             status_code=500,
             content={
                 "status": "error",
                 "message": (
-                    "ANTHROPIC_API_KEY non configurata. "
-                    "Imposta la variabile d'ambiente per utilizzare il workflow."
+                    "Nessuna API key configurata. "
+                    "Imposta ANTHROPIC_API_KEY e/o OPENAI_API_KEY."
                 ),
             },
         )
@@ -209,8 +253,11 @@ async def start_workflow(
                     "phase": a.phase.value,
                     "content": a.content,
                     "confidence": a.confidence.value,
+                    "model_used": a.model_used,
                     "sources": a.sources,
                     "warnings": a.warnings,
+                    "input_tokens": a.input_tokens,
+                    "output_tokens": a.output_tokens,
                 }
                 for a in state.analyses
             ],
@@ -250,6 +297,7 @@ async def get_workflow_status(case_id: str):
                 "phase": a.phase.value,
                 "content": a.content,
                 "confidence": a.confidence.value,
+                "model_used": a.model_used,
             }
             for a in state.analyses
         ],

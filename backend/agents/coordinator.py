@@ -1,16 +1,20 @@
-"""Expert Agents Coordinator - orchestrates the legal workflow.
+"""Multi-node Legal Workflow Coordinator.
 
-Manages the sequential pipeline of legal expert agents, passing context
-between them and enforcing anti-hallucination checks at each stage.
+Orchestrates a 4-node pipeline where each node can use either
+Claude or OpenAI models, selected by the user per-node.
+
+Nodes:
+  1. Analista Documentale  - Document analysis & fact extraction
+  2. Ricercatore Giuridico - Legal research (norms, jurisprudence)
+  3. Redattore Atti        - Legal document drafting
+  4. Revisore Qualita      - Quality review & anti-hallucination
 """
 
 from __future__ import annotations
 
+import base64
 import logging
-import os
 from datetime import datetime
-
-from anthropic import Anthropic
 
 from backend.agents.prompts import EXPERT_PROMPTS
 from backend.models.schemas import (
@@ -18,26 +22,32 @@ from backend.models.schemas import (
     CaseRequest,
     CaseType,
     ConfidenceLevel,
-    DocumentUpload,
     ExpertAnalysis,
     ExpertRole,
     WorkflowPhase,
     WorkflowState,
 )
+from backend.services.model_provider import ImageAttachment, call_model
 
 logger = logging.getLogger(__name__)
 
-MODEL = "claude-sonnet-4-20250514"
+DEFAULT_MODEL = "claude-sonnet-4-20250514"
+
+# Maps each node to its default model
+NODE_DEFAULTS = {
+    ExpertRole.ANALISTA: DEFAULT_MODEL,
+    ExpertRole.RICERCATORE: DEFAULT_MODEL,
+    ExpertRole.REDATTORE: DEFAULT_MODEL,
+    ExpertRole.REVISORE: DEFAULT_MODEL,
+}
 
 
-def _get_client() -> Anthropic:
-    api_key = os.environ.get("ANTHROPIC_API_KEY", "")
-    if not api_key:
-        raise ValueError(
-            "ANTHROPIC_API_KEY non configurata. "
-            "Impostala come variabile d'ambiente."
-        )
-    return Anthropic(api_key=api_key)
+def _get_node_model(state: WorkflowState, role: ExpertRole) -> str:
+    """Get the model ID configured for a specific node."""
+    for cfg in state.request.node_models:
+        if cfg.node == role:
+            return cfg.model_id
+    return NODE_DEFAULTS.get(role, DEFAULT_MODEL)
 
 
 def _case_type_label(ct: CaseType) -> str:
@@ -96,6 +106,8 @@ def _build_case_context(state: WorkflowState) -> str:
         for i, doc in enumerate(state.documents, 1):
             parts.append(f"\n### Documento {i}: {doc.filename}")
             parts.append(f"Tipo: {doc.content_type} | Dimensione: {doc.size} bytes")
+            if doc.is_image:
+                parts.append("[Immagine allegata - analisi visiva disponibile]")
             if doc.extracted_text:
                 text_preview = doc.extracted_text[:50000]
                 if len(doc.extracted_text) > 50000:
@@ -105,53 +117,81 @@ def _build_case_context(state: WorkflowState) -> str:
     return "\n\n".join(parts)
 
 
-def _call_expert(
-    client: Anthropic,
+def _get_image_attachments(state: WorkflowState) -> list[ImageAttachment]:
+    """Extract image attachments from uploaded documents for vision models."""
+    images = []
+    for doc in state.documents:
+        if doc.is_image and doc.image_data_b64:
+            try:
+                data = base64.b64decode(doc.image_data_b64)
+                images.append(ImageAttachment(
+                    data=data,
+                    media_type=doc.content_type,
+                    filename=doc.filename,
+                ))
+            except Exception as e:
+                logger.warning("Could not decode image %s: %s", doc.filename, e)
+    return images
+
+
+def _call_node(
+    model_id: str,
     system_prompt: str,
     user_message: str,
-) -> str:
-    """Call an expert agent via Claude API."""
-    response = client.messages.create(
-        model=MODEL,
-        max_tokens=8192,
-        system=system_prompt,
-        messages=[{"role": "user", "content": user_message}],
+    images: list[ImageAttachment] | None = None,
+) -> tuple[str, str, int, int]:
+    """Call a model for a workflow node. Returns (text, model_used, in_tok, out_tok)."""
+    response = call_model(
+        model_id=model_id,
+        system_prompt=system_prompt,
+        user_message=user_message,
+        images=images,
+        max_tokens=16384,
         temperature=0.2,
     )
-    return response.content[0].text
+    return response.text, response.model_used, response.input_tokens, response.output_tokens
+
+
+# ── Node 1: Document Analysis ──────────────────────────────────────────────
 
 
 async def run_analysis_phase(state: WorkflowState) -> ExpertAnalysis:
-    """Phase 1: Document Analysis by the Analista Documentale."""
-    client = _get_client()
+    """Node 1: Document Analysis - extracts facts, timeline, key elements."""
+    model_id = _get_node_model(state, ExpertRole.ANALISTA)
     context = _build_case_context(state)
+    images = _get_image_attachments(state)
 
     prompt = (
         f"{context}\n\n---\n\n"
         "Analizza in modo approfondito tutti i documenti forniti e i fatti di causa. "
-        "Estrai ogni elemento giuridicamente rilevante con la massima precisione."
+        "Estrai ogni elemento giuridicamente rilevante con la massima precisione. "
+        "Se sono presenti immagini, analizzale visivamente per estrarre ogni informazione utile."
     )
 
-    result = _call_expert(
-        client,
-        EXPERT_PROMPTS["analista_documentale"],
-        prompt,
+    text, model_used, in_tok, out_tok = _call_node(
+        model_id, EXPERT_PROMPTS["analista_documentale"], prompt, images=images,
     )
 
     return ExpertAnalysis(
         expert=ExpertRole.ANALISTA,
         phase=WorkflowPhase.ANALISI,
-        content=result,
+        content=text,
         confidence=ConfidenceLevel.ALTO,
+        model_used=model_used,
         sources=["Documenti forniti dal cliente"],
+        input_tokens=in_tok,
+        output_tokens=out_tok,
     )
+
+
+# ── Node 2: Legal Research ─────────────────────────────────────────────────
 
 
 async def run_research_phase(
     state: WorkflowState, analysis: str
 ) -> ExpertAnalysis:
-    """Phase 2: Legal Research by the Ricercatore Giuridico."""
-    client = _get_client()
+    """Node 2: Legal Research - norms, jurisprudence, doctrine."""
+    model_id = _get_node_model(state, ExpertRole.RICERCATORE)
     context = _build_case_context(state)
 
     prompt = (
@@ -162,169 +202,139 @@ async def run_research_phase(
         "e la dottrina applicabili al caso."
     )
 
-    result = _call_expert(
-        client,
-        EXPERT_PROMPTS["ricercatore_giuridico"],
-        prompt,
+    text, model_used, in_tok, out_tok = _call_node(
+        model_id, EXPERT_PROMPTS["ricercatore_giuridico"], prompt,
     )
 
     return ExpertAnalysis(
         expert=ExpertRole.RICERCATORE,
         phase=WorkflowPhase.RICERCA,
-        content=result,
+        content=text,
         confidence=ConfidenceLevel.ALTO,
+        model_used=model_used,
         sources=["Ricerca normativa e giurisprudenziale"],
+        input_tokens=in_tok,
+        output_tokens=out_tok,
     )
 
 
-async def run_strategy_phase(
+# ── Node 3: Act Drafting ──────────────────────────────────────────────────
+
+
+async def run_drafting_phase(
     state: WorkflowState, analysis: str, research: str
 ) -> ExpertAnalysis:
-    """Phase 3: Legal Strategy by the Strategista Legale."""
-    client = _get_client()
+    """Node 3: Drafting - produces the complete legal document."""
+    model_id = _get_node_model(state, ExpertRole.REDATTORE)
     context = _build_case_context(state)
 
     prompt = (
         f"{context}\n\n"
         f"## ANALISI DOCUMENTALE\n{analysis}\n\n"
         f"## RICERCA GIURIDICA\n{research}\n\n---\n\n"
-        "Sulla base dell'analisi e della ricerca, elabora una strategia legale "
-        "completa per il caso. Definisci la linea argomentativa, le domande, "
-        "le eccezioni e il piano d'azione."
-    )
-
-    result = _call_expert(
-        client,
-        EXPERT_PROMPTS["strategista_legale"],
-        prompt,
-    )
-
-    return ExpertAnalysis(
-        expert=ExpertRole.STRATEGISTA,
-        phase=WorkflowPhase.STRATEGIA,
-        content=result,
-        confidence=ConfidenceLevel.ALTO,
-        sources=["Analisi documentale", "Ricerca giuridica"],
-    )
-
-
-async def run_drafting_phase(
-    state: WorkflowState, analysis: str, research: str, strategy: str
-) -> ExpertAnalysis:
-    """Phase 4: Act Drafting by the Redattore Atti."""
-    client = _get_client()
-    context = _build_case_context(state)
-
-    prompt = (
-        f"{context}\n\n"
-        f"## ANALISI DOCUMENTALE\n{analysis}\n\n"
-        f"## RICERCA GIURIDICA\n{research}\n\n"
-        f"## STRATEGIA LEGALE\n{strategy}\n\n---\n\n"
         f"Redigi un **{_act_type_label(state.request.act_type)}** completo e "
-        "pronto per il deposito, seguendo la strategia indicata. "
-        "L'atto deve essere formalmente perfetto e sostanzialmente fondato."
+        "pronto per il deposito. L'atto deve essere formalmente perfetto "
+        "e sostanzialmente fondato, con stile forense italiano autorevole."
     )
 
-    result = _call_expert(
-        client,
-        EXPERT_PROMPTS["redattore_atti"],
-        prompt,
+    text, model_used, in_tok, out_tok = _call_node(
+        model_id, EXPERT_PROMPTS["redattore_atti"], prompt,
     )
 
     return ExpertAnalysis(
         expert=ExpertRole.REDATTORE,
         phase=WorkflowPhase.REDAZIONE,
-        content=result,
+        content=text,
         confidence=ConfidenceLevel.ALTO,
-        sources=["Analisi documentale", "Ricerca giuridica", "Strategia legale"],
+        model_used=model_used,
+        sources=["Analisi documentale", "Ricerca giuridica"],
+        input_tokens=in_tok,
+        output_tokens=out_tok,
     )
+
+
+# ── Node 4: Quality Review ────────────────────────────────────────────────
 
 
 async def run_review_phase(
     state: WorkflowState,
     analysis: str,
     research: str,
-    strategy: str,
     draft: str,
 ) -> ExpertAnalysis:
-    """Phase 5: Quality Review by the Revisore Qualità."""
-    client = _get_client()
+    """Node 4: Quality Review & Anti-Hallucination check."""
+    model_id = _get_node_model(state, ExpertRole.REVISORE)
     context = _build_case_context(state)
 
     prompt = (
         f"{context}\n\n"
         f"## ANALISI DOCUMENTALE\n{analysis}\n\n"
         f"## RICERCA GIURIDICA\n{research}\n\n"
-        f"## STRATEGIA LEGALE\n{strategy}\n\n"
         f"## BOZZA DELL'ATTO\n{draft}\n\n---\n\n"
         "Esegui una revisione completa e rigorosa dell'atto redatto. "
         "Verifica la correttezza formale e sostanziale, controlla ogni "
         "riferimento normativo e giurisprudenziale, segnala qualsiasi "
-        "potenziale allucinazione o errore."
+        "potenziale allucinazione o errore. "
+        "Se trovi errori critici, riscrivi le parti problematiche."
     )
 
-    result = _call_expert(
-        client,
-        EXPERT_PROMPTS["revisore_qualita"],
-        prompt,
+    text, model_used, in_tok, out_tok = _call_node(
+        model_id, EXPERT_PROMPTS["revisore_qualita"], prompt,
     )
 
     return ExpertAnalysis(
         expert=ExpertRole.REVISORE,
         phase=WorkflowPhase.REVISIONE,
-        content=result,
+        content=text,
         confidence=ConfidenceLevel.ALTO,
-        sources=[
-            "Analisi documentale",
-            "Ricerca giuridica",
-            "Strategia legale",
-            "Bozza dell'atto",
-        ],
+        model_used=model_used,
+        sources=["Analisi documentale", "Ricerca giuridica", "Bozza dell'atto"],
+        input_tokens=in_tok,
+        output_tokens=out_tok,
     )
+
+
+# ── Full Workflow ──────────────────────────────────────────────────────────
 
 
 async def run_full_workflow(state: WorkflowState) -> WorkflowState:
-    """Execute the complete legal expert workflow sequentially."""
+    """Execute the complete 4-node legal workflow sequentially."""
 
-    # Phase 1: Document Analysis
+    # Node 1: Document Analysis
     state.current_phase = WorkflowPhase.ANALISI
     state.updated_at = datetime.now()
+    logger.info("Node 1: Analisi Documentale [model=%s]",
+                _get_node_model(state, ExpertRole.ANALISTA))
     analysis_result = await run_analysis_phase(state)
     state.analyses.append(analysis_result)
 
-    # Phase 2: Legal Research
+    # Node 2: Legal Research
     state.current_phase = WorkflowPhase.RICERCA
     state.updated_at = datetime.now()
+    logger.info("Node 2: Ricerca Giuridica [model=%s]",
+                _get_node_model(state, ExpertRole.RICERCATORE))
     research_result = await run_research_phase(state, analysis_result.content)
     state.analyses.append(research_result)
 
-    # Phase 3: Legal Strategy
-    state.current_phase = WorkflowPhase.STRATEGIA
-    state.updated_at = datetime.now()
-    strategy_result = await run_strategy_phase(
-        state, analysis_result.content, research_result.content
-    )
-    state.analyses.append(strategy_result)
-
-    # Phase 4: Act Drafting
+    # Node 3: Act Drafting
     state.current_phase = WorkflowPhase.REDAZIONE
     state.updated_at = datetime.now()
+    logger.info("Node 3: Redazione Atto [model=%s]",
+                _get_node_model(state, ExpertRole.REDATTORE))
     drafting_result = await run_drafting_phase(
-        state,
-        analysis_result.content,
-        research_result.content,
-        strategy_result.content,
+        state, analysis_result.content, research_result.content,
     )
     state.analyses.append(drafting_result)
 
-    # Phase 5: Quality Review
+    # Node 4: Quality Review
     state.current_phase = WorkflowPhase.REVISIONE
     state.updated_at = datetime.now()
+    logger.info("Node 4: Revisione Qualita [model=%s]",
+                _get_node_model(state, ExpertRole.REVISORE))
     review_result = await run_review_phase(
         state,
         analysis_result.content,
         research_result.content,
-        strategy_result.content,
         drafting_result.content,
     )
     state.analyses.append(review_result)

@@ -12,7 +12,6 @@ from pydantic import BaseModel, Field
 class ExpertRole(str, Enum):
     ANALISTA = "analista_documentale"
     RICERCATORE = "ricercatore_giuridico"
-    STRATEGISTA = "strategista_legale"
     REDATTORE = "redattore_atti"
     REVISORE = "revisore_qualita"
 
@@ -60,7 +59,6 @@ class WorkflowPhase(str, Enum):
     UPLOAD = "upload_documenti"
     ANALISI = "analisi_documentale"
     RICERCA = "ricerca_giuridica"
-    STRATEGIA = "strategia_legale"
     REDAZIONE = "redazione_atto"
     REVISIONE = "revisione_qualita"
     COMPLETATO = "completato"
@@ -80,6 +78,14 @@ class DocumentUpload(BaseModel):
     size: int
     extracted_text: str = ""
     doc_type: DocumentType = DocumentType.ALTRO
+    is_image: bool = False
+    image_data_b64: str = ""  # base64-encoded image data for vision models
+
+
+class NodeModelConfig(BaseModel):
+    """Model configuration for a single workflow node."""
+    node: ExpertRole
+    model_id: str = "claude-sonnet-4-20250514"
 
 
 class CaseRequest(BaseModel):
@@ -92,6 +98,7 @@ class CaseRequest(BaseModel):
     client_position: str = ""
     deadline: Optional[str] = None
     additional_notes: str = ""
+    node_models: list[NodeModelConfig] = Field(default_factory=list)
 
 
 class ExpertAnalysis(BaseModel):
@@ -99,8 +106,11 @@ class ExpertAnalysis(BaseModel):
     phase: WorkflowPhase
     content: str
     confidence: ConfidenceLevel
+    model_used: str = ""
     sources: list[str] = []
     warnings: list[str] = []
+    input_tokens: int = 0
+    output_tokens: int = 0
     timestamp: datetime = Field(default_factory=datetime.now)
 
 

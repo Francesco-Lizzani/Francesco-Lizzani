@@ -1,27 +1,43 @@
 #!/usr/bin/env python3
-"""Launcher for Studio Legale AI - Legal Experts Workflow."""
+"""Launcher for Studio Legale AI - Multi-Model Legal Workflow."""
 
 import os
 import sys
 
 
 def main():
-    # Check for API key
-    if not os.environ.get("ANTHROPIC_API_KEY"):
-        print("\n" + "=" * 60)
-        print("  STUDIO LEGALE AI - Workflow Esperti Legali")
-        print("=" * 60)
+    has_claude = bool(os.environ.get("ANTHROPIC_API_KEY"))
+    has_openai = bool(os.environ.get("OPENAI_API_KEY"))
+
+    print("\n" + "=" * 60)
+    print("  STUDIO LEGALE AI - Workflow Multi-Modello")
+    print("  Claude + OpenAI | 4 Nodi")
+    print("=" * 60)
+
+    if not has_claude and not has_openai:
         print()
-        print("  ATTENZIONE: ANTHROPIC_API_KEY non configurata.")
+        print("  ATTENZIONE: Nessuna API key configurata.")
         print()
-        print("  Per utilizzare il workflow completo, imposta la")
-        print("  variabile d'ambiente ANTHROPIC_API_KEY:")
-        print()
+        print("  Per utilizzare i modelli Claude:")
         print("    export ANTHROPIC_API_KEY='sk-ant-...'")
         print()
-        print("  L'applicazione si avvierà comunque per mostrare")
+        print("  Per utilizzare i modelli OpenAI:")
+        print("    export OPENAI_API_KEY='sk-proj-...'")
+        print()
+        print("  L'applicazione si avviera' comunque per mostrare")
         print("  l'interfaccia grafica.")
-        print("=" * 60 + "\n")
+    else:
+        print()
+        if has_claude:
+            print("  Claude API: configurata")
+        else:
+            print("  Claude API: non configurata (modelli Claude non disponibili)")
+        if has_openai:
+            print("  OpenAI API: configurata")
+        else:
+            print("  OpenAI API: non configurata (modelli OpenAI non disponibili)")
+
+    print("=" * 60 + "\n")
 
     try:
         import uvicorn
@@ -30,7 +46,7 @@ def main():
         os.system(f"{sys.executable} -m pip install -r requirements.txt")
         import uvicorn
 
-    print("\n  Studio Legale AI avviato su http://localhost:8000\n")
+    print("  Studio Legale AI avviato su http://localhost:8000\n")
 
     uvicorn.run(
         "backend.app:app",
