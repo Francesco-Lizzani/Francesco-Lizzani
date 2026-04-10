@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PDF Analyzer — Agente Anthropic</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+<header>
+    <div class="header-content">
+        <h1>PDF Analyzer</h1>
+        <p class="subtitle">Carica documenti PDF e analizzali con un agente Anthropic</p>
+    </div>
+</header>
+
+<main>
+    <!-- Upload Section -->
+    <section class="card" id="upload-section">
+        <h2>1. Carica i tuoi PDF</h2>
+
+        <div class="upload-area" id="upload-area">
+            <div class="upload-icon">&#128196;</div>
+            <p class="upload-text">Trascina qui i file PDF oppure <label for="file-input" class="upload-link">sfoglia</label></p>
+            <p class="upload-hint">Massimo 50 MB per file</p>
+            <input type="file" id="file-input" accept=".pdf" multiple hidden>
+        </div>
+
+        <div id="upload-progress" class="upload-progress" hidden>
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
+            <p class="progress-text" id="progress-text">Caricamento...</p>
+        </div>
+
+        <div id="documents-list" class="documents-list"></div>
+
+        <button class="btn btn-danger" id="btn-clear" hidden>Rimuovi tutti i documenti</button>
+    </section>
+
+    <!-- Prompt Section -->
+    <section class="card" id="prompt-section">
+        <h2>2. Chiedi all'agente</h2>
+        <p class="section-desc">Scrivi una domanda o un'istruzione relativa ai documenti caricati.</p>
+
+        <div class="prompt-suggestions">
+            <button class="suggestion" data-prompt="Fai un riassunto completo del documento.">Riassunto</button>
+            <button class="suggestion" data-prompt="Estrai i punti chiave e le informazioni principali.">Punti chiave</button>
+            <button class="suggestion" data-prompt="Traduci il contenuto del documento in inglese.">Traduci in EN</button>
+            <button class="suggestion" data-prompt="Analizza il documento e identifica eventuali criticità o problemi.">Analisi critica</button>
+            <button class="suggestion" data-prompt="Crea una tabella riassuntiva con i dati principali del documento.">Tabella dati</button>
+        </div>
+
+        <textarea id="prompt-input" rows="4" placeholder="Es: Riassumi il documento in 5 punti principali..."></textarea>
+
+        <div class="prompt-actions">
+            <span class="char-count" id="char-count">0 caratteri</span>
+            <button class="btn btn-primary" id="btn-analyze" disabled>Analizza con Claude</button>
+        </div>
+    </section>
+
+    <!-- Results Section -->
+    <section class="card" id="results-section" hidden>
+        <div class="results-header">
+            <h2>3. Risultato</h2>
+            <div class="results-actions">
+                <button class="btn btn-small" id="btn-copy" title="Copia">Copia</button>
+                <button class="btn btn-small" id="btn-new" title="Nuova domanda">Nuova domanda</button>
+            </div>
+        </div>
+
+        <div class="results-meta" id="results-meta"></div>
+        <div class="results-body" id="results-body"></div>
+    </section>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loading-overlay" hidden>
+        <div class="loading-card">
+            <div class="spinner"></div>
+            <p class="loading-title">Analisi in corso...</p>
+            <p class="loading-desc">L'agente Claude sta analizzando i tuoi documenti. Potrebbe richiedere fino a un minuto.</p>
+        </div>
+    </div>
+</main>
+
+<footer>
+    <p>Powered by <strong>Anthropic Claude API</strong> &middot; Built with Flask</p>
+</footer>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,19 +1,25 @@
+# Python
 __pycache__/
 *.py[cod]
-*$py.class
-*.so
-.env
-.venv/
-venv/
-uploads/*
-!uploads/.gitkeep
-outputs/*
-!outputs/.gitkeep
 *.egg-info/
 dist/
 build/
-.idea/
+venv/
+.venv/
+
+# Environment
+.env
+
+# Uploads
+uploads/*
+!uploads/.gitkeep
+
+# IDE
 .vscode/
+.idea/
 *.swp
 *.swo
+
+# OS
 .DS_Store
+Thumbs.db

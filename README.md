@@ -1,88 +1,108 @@
-# Studio Legale AI - Workflow Esperti Legali Italiani
+# PDF Analyzer — Agente Anthropic
 
-Piattaforma professionale di collaborazione tra 5 esperti legali AI che si coordinano per fornire servizi legali ai più alti livelli di competenza e professionalità.
+App web in Python/Flask per caricare documenti PDF e analizzarli con l'API di Anthropic (Claude).
 
-## Architettura del Workflow
+## Funzionalita
 
-Il sistema orchestra **5 avvocati esperti specializzati** che lavorano in sequenza, ciascuno costruendo sul lavoro del precedente:
-
-| # | Esperto | Ruolo |
-|---|---------|-------|
-| 1 | **Analista Documentale** | Analisi forense di tutti i documenti, estrazione fatti rilevanti, timeline |
-| 2 | **Ricercatore Giuridico** | Ricerca normativa, giurisprudenziale e dottrinale approfondita |
-| 3 | **Strategista Legale** | Definizione strategia processuale, analisi SWOT, piano d'azione |
-| 4 | **Redattore Atti** | Redazione dell'atto giudiziario completo e pronto al deposito |
-| 5 | **Revisore Qualità** | Controllo qualità, verifica anti-allucinazione, validazione finale |
-
-## Presidi Anti-Allucinazione
-
-Ogni esperto è vincolato da regole rigorose:
-
-- **Mai inventare riferimenti normativi** - marcati con `[VERIFICA NECESSARIA]`
-- **Mai inventare giurisprudenza** - marcata con `[DA VERIFICARE SU BANCHE DATI UFFICIALI]`
-- **Distinzione obbligatoria** tra fatto certo, interpretazione e ipotesi
-- **Livelli di confidenza** per ogni affermazione (Molto Alto / Alto / Medio / Basso / Incerto)
-- **Fonti obbligatorie** per ogni affermazione giuridica
-- **Autocorrezione** con segnalazione immediata di incongruenze
-- **Dichiarazione limiti** quando una questione richiede aggiornamento normativo
-
-## Formati Documenti Supportati
-
-PDF, DOC/DOCX, XLS/XLSX, TXT, RTF, ODT, ODS, JPG/PNG/TIFF/BMP (OCR), CSV, HTML, EML, MD
-
-## Tipi di Atto Generabili
-
-- Atto di Citazione
-- Comparsa di Risposta / Conclusionale
-- Memorie ex art. 183 c.p.c. / di Replica
-- Ricorso in Appello / per Cassazione / Cautelare
-- Querela, Denuncia, Istanza
-- Parere Pro Veritate
-
-## Materie Coperte
-
-Civile, Penale, Amministrativo, Tributario, Lavoro, Famiglia, Commerciale, Fallimentare/Concorsuale
-
-## Installazione e Avvio
-
-```bash
-# 1. Installa le dipendenze
-pip install -r requirements.txt
-
-# 2. Configura la API key
-export ANTHROPIC_API_KEY='sk-ant-...'
-
-# 3. Avvia l'applicazione
-python run.py
-```
-
-L'interfaccia sarà disponibile su **http://localhost:8000**
-
-## Struttura del Progetto
-
-```
-├── backend/
-│   ├── app.py                    # FastAPI application
-│   ├── agents/
-│   │   ├── coordinator.py        # Orchestratore workflow esperti
-│   │   └── prompts.py            # System prompts per ogni esperto
-│   ├── models/
-│   │   └── schemas.py            # Pydantic models
-│   └── services/
-│       └── document_processor.py # Elaborazione multi-formato documenti
-├── frontend/
-│   ├── index.html                # Interfaccia principale
-│   ├── css/style.css             # Stile professionale
-│   └── js/app.js                 # Logica frontend
-├── uploads/                      # Documenti caricati
-├── outputs/                      # Atti generati
-├── requirements.txt
-├── run.py                        # Script di avvio
-└── .env.example                  # Template configurazione
-```
+- Upload drag-and-drop di uno o piu file PDF
+- Estrazione automatica del testo dal PDF
+- Invio del contenuto a Claude (Anthropic API) con domanda personalizzata
+- Suggerimenti rapidi: riassunto, punti chiave, traduzione, analisi critica
+- Visualizzazione della risposta con formattazione Markdown
+- Copia negli appunti con un click
+- Conteggio token (input/output) per ogni richiesta
 
 ## Requisiti
 
-- Python 3.10+
-- Anthropic API key (Claude)
-- Per OCR immagini: Tesseract OCR installato nel sistema
+- **Python 3.10+**
+- **Chiave API Anthropic** (ottienila su [console.anthropic.com](https://console.anthropic.com))
+
+## Installazione passo-passo
+
+### 1. Clona il repository
+
+```bash
+git clone https://github.com/francesco-lizzani/francesco-lizzani.git
+cd francesco-lizzani
+```
+
+### 2. Crea un ambiente virtuale
+
+```bash
+# Su macOS/Linux
+python3 -m venv venv
+source venv/bin/activate
+
+# Su Windows
+python -m venv venv
+venv\Scripts\activate
+```
+
+### 3. Installa le dipendenze
+
+```bash
+pip install -r requirements.txt
+```
+
+### 4. Configura la chiave API
+
+Crea un file `.env` nella cartella del progetto:
+
+```bash
+cp .env.example .env
+```
+
+Apri `.env` con un editor di testo e inserisci la tua chiave API:
+
+```
+ANTHROPIC_API_KEY=sk-ant-la-tua-chiave-qui
+```
+
+### 5. Avvia l'applicazione
+
+```bash
+python app.py
+```
+
+L'app sara disponibile su **http://localhost:5000**
+
+## Come si usa
+
+1. **Carica uno o piu PDF** trascinandoli nell'area di upload o cliccando su "sfoglia"
+2. **Scrivi una domanda** nella casella di testo, oppure clicca uno dei suggerimenti rapidi
+3. **Clicca "Analizza con Claude"** (o premi `Ctrl+Invio`)
+4. **Leggi il risultato** — puoi copiarlo negli appunti o fare una nuova domanda
+
+## Struttura del progetto
+
+```
+.
+├── app.py                  # Applicazione Flask (backend)
+├── requirements.txt        # Dipendenze Python
+├── .env.example            # Template per la configurazione
+├── .gitignore
+├── templates/
+│   └── index.html          # Interfaccia web
+├── static/
+│   ├── css/
+│   │   └── style.css       # Stile dell'interfaccia
+│   └── js/
+│       └── app.js          # Logica frontend
+└── uploads/                # Cartella temporanea per i PDF
+```
+
+## Stack tecnologico
+
+| Componente | Tecnologia |
+|------------|-----------|
+| Backend | Flask 3.1 (Python) |
+| API AI | Anthropic Claude (claude-sonnet-4) |
+| Estrazione PDF | PyPDF2 |
+| Frontend | HTML5, CSS3, JavaScript vanilla |
+
+## Note
+
+- I file PDF vengono elaborati in memoria e **non vengono salvati** sul server
+- L'app funziona in locale — nessun dato viene inviato a terze parti oltre all'API Anthropic
+- Il limite di upload e 50 MB per file
+- I PDF scansionati (immagini) non sono supportati — serve testo estraibile
